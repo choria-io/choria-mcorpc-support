@@ -765,11 +765,18 @@ module MCollective
           expect { choria.check_ssl_setup }.to raise_error("Not all required SSL files exist")
         end
 
+        it "should fail and preserve the original error when validation raises" do
+          choria.expects(:have_ssl_files?).returns(true)
+          pub_cert = File.read(choria.client_public_cert)
+          choria.expects(:valid_certificate?).with(pub_cert, choria.certname).raises("Could not parse certificate with subject /CN=rip.mcollective as it has no CN part, or name other.mcollective invalid")
+          expect { choria.check_ssl_setup }.to raise_error("The public certificate %s could not be validated: Could not parse certificate with subject /CN=rip.mcollective as it has no CN part, or name other.mcollective invalid" % choria.client_public_cert)
+        end
+
         it "should fail if the cert is not signed by the CA" do
           choria.expects(:have_ssl_files?).returns(true)
           pub_cert = File.read(choria.client_public_cert)
-          choria.expects(:valid_certificate?).with(pub_cert, choria.certname).raises("rspec fail")
-          expect { choria.check_ssl_setup }.to raise_error("The public certificate was not signed by the configured CA")
+          choria.expects(:valid_certificate?).with(pub_cert, choria.certname).returns(false)
+          expect { choria.check_ssl_setup }.to raise_error("The public certificate %s was not signed by the configured CA" % choria.client_public_cert)
         end
 
         it "should fail if the certname isnt the same as configured" do
