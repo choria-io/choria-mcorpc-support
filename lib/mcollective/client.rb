@@ -134,7 +134,7 @@ module MCollective
 
         Log.debug("Received reply to #{reply.requestid} from #{reply.payload[:senderid]}")
       rescue SecurityValidationFailed => e
-        Log.warn("Ignoring a message that did not pass security validations")
+        Log.warn("Ignoring a message that did not pass security validations: %s" % e.message)
         retry
       rescue MsgDoesNotMatchRequestID => e
         Log.debug("Ignoring a message for some other client : #{e.message}")

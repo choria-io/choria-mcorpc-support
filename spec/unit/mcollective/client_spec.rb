@@ -165,8 +165,8 @@ module MCollective
       end
 
       it "should log and retry if a SecurityValidationFailed expection is raised" do
-        Log.expects(:warn).with("Ignoring a message that did not pass security validations")
-        badmessage.stubs(:decode!).raises(SecurityValidationFailed)
+        Log.expects(:warn).with("Ignoring a message that did not pass security validations: test failure")
+        badmessage.stubs(:decode!).raises(SecurityValidationFailed, "test failure")
         @connector.stubs(:receive).returns(badmessage, message)
         client.receive("erfs123")
       end

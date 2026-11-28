@@ -479,8 +479,10 @@ module MCollective
         begin
           embedded_certname = valid_certificate?(File.read(client_public_cert), certname)
         rescue
-          raise(UserError, "The public certificate was not signed by the configured CA")
+          raise(UserError, "The public certificate %s could not be validated: %s" % [client_public_cert, $!.message])
         end
+
+        raise(UserError, "The public certificate %s was not signed by the configured CA" % client_public_cert) unless embedded_certname
 
         unless embedded_certname == certname
           raise(UserError, "The certname %s found in %s does not match the configured certname of %s" % [embedded_certname, client_public_cert, certname])
