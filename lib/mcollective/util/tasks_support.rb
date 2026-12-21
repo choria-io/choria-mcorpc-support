@@ -725,7 +725,7 @@ module MCollective
           FileUtils.mkdir_p(cache_dir, mode: 0o0750) # rubocop:disable Style/HashSyntax
           FileUtils.rm_rf(file_name) if File.directory?(file_name)
 
-          task_file = Tempfile.new("tasks_%s" % file["filename"])
+          task_file = Tempfile.new("tasks_%s" % file["filename"], cache_dir)
           task_file.binmode
 
           resp.read_body do |segment|
