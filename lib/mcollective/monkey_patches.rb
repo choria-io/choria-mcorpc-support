@@ -37,20 +37,23 @@ class Array
 end
 
 # Reject all SSLv2 ciphers and all SSLv2 or SSLv3 handshakes by default.
-# The openssl gem freezes DEFAULT_PARAMS from 4.0 on, so the adjusted
-# defaults are passed to set_params on each new context instead of being
-# written into the shared hash.
+# In the openssl gems up to the 3.2 releases, set_params replaces the options
+# of a context, and puppet's own SSLContext patch calls it with the defaults
+# on every new context, so the options below go into DEFAULT_PARAMS as well.
+# From 4.0 on, the gem freezes DEFAULT_PARAMS and set_params ORs the options.
 require "openssl"
 class OpenSSL::SSL::SSLContext # rubocop:disable Style/ClassAndModuleChildren
+  MCOLLECTIVE_OPTIONS = OpenSSL::SSL::OP_NO_SSLv2 | OpenSSL::SSL::OP_NO_SSLv3 | OpenSSL::SSL::OP_DONT_INSERT_EMPTY_FRAGMENTS
+
+  DEFAULT_PARAMS[:options] |= MCOLLECTIVE_OPTIONS unless DEFAULT_PARAMS.frozen?
+
   alias __mcollective_original_initialize initialize
   private :__mcollective_original_initialize
 
   def initialize(*args)
     __mcollective_original_initialize(*args)
 
-    options = DEFAULT_PARAMS[:options] | OpenSSL::SSL::OP_NO_SSLv2 | OpenSSL::SSL::OP_NO_SSLv3 | OpenSSL::SSL::OP_DONT_INSERT_EMPTY_FRAGMENTS
-
-    params = {:options => options}
+    params = {:options => DEFAULT_PARAMS[:options] | MCOLLECTIVE_OPTIONS}
     params[:ciphers] = "#{DEFAULT_PARAMS[:ciphers]}:!SSLv2" if DEFAULT_PARAMS[:ciphers]
 
     set_params(params)
