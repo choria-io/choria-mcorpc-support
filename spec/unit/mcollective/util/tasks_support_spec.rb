@@ -352,6 +352,51 @@ terminate called after throwing an instance of 'leatherman::json_container::data
           expect(File.read(File.join(spool, "wrapper_stdout"))).to include("RSPEC_TEST=hello world")
           expect(File.read(File.join(spool, "wrapper_pid"))).to eq(pid.to_s)
         end
+
+        context "with run_as" do
+          let(:tmpdir) { Dir.mktmpdir("rspec") }
+          let(:spool) { File.join(tmpdir, "parent", "spool", "request") }
+
+          before(:each) do
+            FileUtils.mkdir_p(spool, :mode => 0o750)
+            choria.stubs(:tasks_spool_dir).returns(File.dirname(spool))
+          end
+
+          after(:each) do
+            FileUtils.rm_rf(tmpdir)
+          end
+
+          it "should close the request directory to other users and let them pass through the directories above it" do
+            Etc.stubs(:getpwnam).with("rspec").returns(stub(:uid => Process.uid, :gid => Process.gid))
+            Process.stubs(:fork).returns(1234)
+            Process.stubs(:detach)
+            FileUtils.touch(File.join(spool, "wrapper_stdout"))
+
+            ts.spawn_command("/bin/cat", {}, "hello world", spool, "rspec")
+
+            expect(File::Stat.new(spool).mode).to eq(0o040700)
+            expect(File::Stat.new(File.join(tmpdir, "parent", "spool")).mode).to eq(0o040751)
+            expect(File::Stat.new(File.join(tmpdir, "parent")).mode).to eq(0o040751)
+          end
+
+          it "should start the command as a user outside root's group" do
+            skip("Only root can run a command as another user") unless Process.uid == 0
+
+            FileUtils.chmod(0o755, tmpdir)
+            rspec_pid = Process.pid
+
+            begin
+              Timeout.timeout(5) { ts.spawn_command("/bin/cat", {}, "hello world", spool, "nobody") }
+            ensure
+              # A forked child that cannot start the command also gets here and must not run the rest of the suite
+              exit!(1) unless Process.pid == rspec_pid
+
+              Timeout.timeout(5) { Process.waitall }
+            end
+
+            expect(File.read(File.join(spool, "wrapper_stdout"))).to eq("hello world")
+          end
+        end
       end
 
       describe "#task_input" do
