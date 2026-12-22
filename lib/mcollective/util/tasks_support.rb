@@ -295,6 +295,11 @@ module MCollective
 
           FileUtils.chown_R(u.uid, u.gid, spooldir)
 
+          # The task's input in the request directory is only for the run_as user. The wrapper runs as that
+          # user and opens its files by path, so the user has to get through the spool directory and its parent
+          FileUtils.chmod(0o0700, spooldir)
+          FileUtils.chmod("o+x", [File.dirname(choria.tasks_spool_dir), choria.tasks_spool_dir])
+
           pid = Process.fork
           if pid.nil?
             Process.initgroups(run_as, u.gid)
