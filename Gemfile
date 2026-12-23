@@ -7,6 +7,8 @@ group :development, :test do
   gem "diplomat", "~> 2"
   gem "etcdv3"
   gem "jgrep", ">= 1.5.0"
+  # jgrep 1.6 needs Ruby 3.3 and jgrep 1.5 still sets JSON.create_id, which json 3 removed
+  gem "json", "< 3" if RUBY_VERSION < "3.3"
   gem "json-schema-rspec"
   gem "listen", "~> 3"
   gem "mcollective-test"
